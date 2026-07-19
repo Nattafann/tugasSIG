@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Web GIS keselamatan jalan Jakarta Barat periode Januari–Juni 2026." />
+    <title>JakBar RoadSafe GIS 2026</title>
+  </head>
+  <body>
+    <div id="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark">JRS</div>
+          <div>
+            <strong>JakBar RoadSafe</strong>
+            <span>GIS Keselamatan Jalan</span>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Navigasi utama">
+          <button class="nav-item active" data-section="dashboard"><span>▦</span> Dashboard</button>
+          <button class="nav-item" data-section="map"><span>⌖</span> Peta Interaktif</button>
+          <button class="nav-item" data-section="data"><span>≣</span> Data Kecelakaan</button>
+          <button class="nav-item" data-section="analytics"><span>◫</span> Analitik</button>
+          <button class="nav-item" data-section="method"><span>ⓘ</span> Sumber & Metode</button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="mini-status"><span class="pulse"></span><span id="boundary-status">Memuat batas wilayah…</span></div>
+          <small>Periode terkunci: 1 Jan–30 Jun 2026</small>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="menu-toggle" class="icon-btn mobile-only" aria-label="Buka menu">☰</button>
+            <div>
+              <h1 id="page-title">Dashboard Keselamatan Jalan</h1>
+              <p>Jakarta Barat • Januari–Juni 2026</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <span id="dataset-badge" class="dataset-badge mixed">Eksplorasi: publik + simulasi</span>
+            <button id="theme-toggle" class="icon-btn" aria-label="Ubah tema">◐</button>
+            <button id="open-add-record" class="primary-btn"><span>＋</span> Tambah Data</button>
+          </div>
+        </header>
+
+        <div id="global-alert" class="global-alert">
+          <strong>Catatan integritas data:</strong>
+          <span>Statistik utama adalah hasil dari data yang sedang dipilih, bukan angka resmi total seluruh kecelakaan Jakarta Barat. Gunakan mode “Terverifikasi publik” atau impor CSV resmi untuk analisis kelembagaan.</span>
+          <button id="dismiss-alert" aria-label="Tutup">×</button>
+        </div>
+
+        <section id="section-dashboard" class="page-section active">
+          <div class="filter-card compact-filters">
+            <div class="filter-heading">
+              <div>
+                <h2>Filter Analisis</h2>
+                <p>Semua visualisasi, peta, dan tabel mengikuti filter ini.</p>
+              </div>
+              <button id="reset-filters" class="ghost-btn">↺ Reset</button>
+            </div>
+            <div class="filter-grid">
+              <label>Mode data
+                <select id="filter-mode">
+                  <option value="combined">Publik + simulasi</option>
+                  <option value="verified">Terverifikasi publik saja</option>
+                  <option value="demo">Simulasi saja</option>
+                  <option value="official">Impor resmi/pengguna saja</option>
+                </select>
+              </label>
+              <label>Tanggal mulai
+                <input id="filter-start" type="date" min="2026-01-01" max="2026-06-30" value="2026-01-01" />
+              </label>
+              <label>Tanggal akhir
+                <input id="filter-end" type="date" min="2026-01-01" max="2026-06-30" value="2026-06-30" />
+              </label>
+              <label>Kecamatan
+                <select id="filter-district"><option value="all">Semua kecamatan</option></select>
+              </label>
+              <label>Tingkat dampak
+                <select id="filter-severity"><option value="all">Semua tingkat</option></select>
+              </label>
+              <label>Jenis kecelakaan
+                <select id="filter-type"><option value="all">Semua jenis</option></select>
+              </label>
+              <label>Kelompok waktu
+                <select id="filter-timeband">
+                  <option value="all">Semua waktu</option>
+                  <option value="dawn">Dini hari (00–05)</option>
+                  <option value="morning">Pagi (06–10)</option>
+                  <option value="day">Siang (11–15)</option>
+                  <option value="evening">Sore (16–18)</option>
+                  <option value="night">Malam (19–23)</option>
+                  <option value="unknown">Waktu tidak tersedia</option>
+                </select>
+              </label>
+              <label>Pencarian lokasi/kata kunci
+                <input id="filter-search" type="search" placeholder="Daan Mogot, motor, blind spot…" />
+              </label>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card"><div class="kpi-icon">◎</div><div><span>Rekaman terpilih</span><strong id="kpi-records">0</strong><small id="kpi-records-note">sesuai filter</small></div></article>
+            <article class="kpi-card danger"><div class="kpi-icon">†</div><div><span>Meninggal</span><strong id="kpi-fatalities">0</strong><small>orang dalam sampel</small></div></article>
+            <article class="kpi-card warning"><div class="kpi-icon">!</div><div><span>Luka berat</span><strong id="kpi-serious">0</strong><small>orang dalam sampel</small></div></article>
+            <article class="kpi-card info"><div class="kpi-icon">＋</div><div><span>Luka ringan</span><strong id="kpi-minor">0</strong><small>orang dalam sampel</small></div></article>
+            <article class="kpi-card accent"><div class="kpi-icon">⌖</div><div><span>Hotspot sampel</span><strong id="kpi-hotspot">–</strong><small id="kpi-hotspot-note">berdasarkan skor dampak</small></div></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel map-panel">
+              <div class="panel-header">
+                <div><h2>Peta Ringkas</h2><p>Marker, klaster, heatmap, dan kerawanan kecamatan.</p></div>
+                <button class="text-btn" data-go-section="map">Buka peta penuh →</button>
+              </div>
+              <div id="dashboard-map" class="map-container"></div>
+              <div id="map-legend" class="map-legend"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header"><div><h2>Tren Bulanan</h2><p>Jumlah rekaman per bulan dalam filter aktif.</p></div></div>
+              <div class="chart-wrap"><canvas id="chart-monthly"></canvas></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header"><div><h2>Dampak Korban</h2><p>Fatal, luka berat, luka ringan, dan material.</p></div></div>
+              <div class="chart-wrap small"><canvas id="chart-severity"></canvas></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header"><div><h2>Frekuensi Kecamatan</h2><p>Kelas relatif memakai kuartil dari data terpilih.</p></div></div>
+              <div id="district-ranking" class="ranking-list"></div>
+            </article>
+          </div>
+
+          <article class="panel recent-panel">
+            <div class="panel-header"><div><h2>Kejadian Terbaru</h2><p>Lima rekaman terakhir setelah filter diterapkan.</p></div><button class="text-btn" data-go-section="data">Lihat semua →</button></div>
+            <div id="recent-records" class="record-cards"></div>
+          </article>
+        </section>
+
+        <section id="section-map" class="page-section">
+          <div class="map-workspace">
+            <aside class="map-controls-panel">
+              <div class="panel-header"><div><h2>Kontrol Peta</h2><p>Atur lapisan dan analisis spasial.</p></div></div>
+              <div class="control-stack">
+                <label>Basemap
+                  <select id="basemap-select">
+                    <option value="osm">OpenStreetMap</option>
+                    <option value="light">Carto Light</option>
+                    <option value="dark">Carto Dark</option>
+                    <option value="satellite">Esri Imagery</option>
+                  </select>
+                </label>
+                <fieldset>
+                  <legend>Lapisan</legend>
+                  <label class="check-row"><input id="layer-markers" type="checkbox" checked /> Marker & klaster</label>
+                  <label class="check-row"><input id="layer-heat" type="checkbox" checked /> Heatmap</label>
+                  <label class="check-row"><input id="layer-district" type="checkbox" checked /> Kerawanan kecamatan</label>
+                  <label class="check-row"><input id="layer-facilities" type="checkbox" checked /> Fasilitas tanggap darurat</label>
+                </fieldset>
+                <label>Bobot heatmap
+                  <select id="heat-weight">
+                    <option value="records">Frekuensi kejadian</option>
+                    <option value="impact">Skor dampak korban</option>
+                  </select>
+                </label>
+                <label>Radius heatmap
+                  <input id="heat-radius" type="range" min="15" max="50" value="28" />
+                </label>
+                <button id="fit-map" class="secondary-btn">⌖ Fokus Jakarta Barat</button>
+                <button id="locate-user" class="ghost-btn">◎ Lokasi saya</button>
+              </div>
+              <div class="method-box">
+                <strong>Kelas frekuensi relatif</strong>
+                <p>Rendah, sedang, tinggi, dan sangat tinggi dihitung ulang dari skor kecamatan pada filter aktif—bukan ambang resmi pemerintah.</p>
+              </div>
+            </aside>
+            <div class="full-map-wrap">
+              <div id="full-map" class="full-map"></div>
+              <div id="full-map-legend" class="map-legend full"></div>
+              <div id="map-summary" class="map-summary"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="section-data" class="page-section">
+          <article class="panel">
+            <div class="panel-header data-toolbar">
+              <div><h2>Data Kecelakaan</h2><p id="table-summary">0 rekaman</p></div>
+              <div class="toolbar-actions">
+                <label class="file-btn">⇧ Impor CSV<input id="csv-import" type="file" accept=".csv,text/csv" hidden /></label>
+                <button id="download-template" class="ghost-btn">↓ Template CSV</button>
+                <button id="export-csv" class="secondary-btn">CSV</button>
+                <button id="export-json" class="secondary-btn">JSON</button>
+                <button id="print-report" class="secondary-btn">Cetak</button>
+              </div>
+            </div>
+            <div id="import-result" class="import-result" hidden></div>
+            <div class="table-scroll">
+              <table id="accident-table">
+                <thead><tr>
+                  <th data-sort="date">Tanggal ↕</th><th>Status</th><th data-sort="district">Kecamatan ↕</th><th>Lokasi</th><th data-sort="severity">Dampak ↕</th><th>Jenis</th><th>Korban</th><th>Sumber</th><th>Aksi</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="pagination">
+              <button id="page-prev" class="ghost-btn">← Sebelumnya</button>
+              <span id="page-info">Halaman 1</span>
+              <button id="page-next" class="ghost-btn">Berikutnya →</button>
+            </div>
+          </article>
+        </section>
+
+        <section id="section-analytics" class="page-section">
+          <div class="analytics-grid">
+            <article class="panel wide"><div class="panel-header"><div><h2>Kejadian per Kecamatan</h2><p>Jumlah dan skor dampak dibandingkan secara berdampingan.</p></div></div><div class="chart-wrap tall"><canvas id="chart-district"></canvas></div></article>
+            <article class="panel"><div class="panel-header"><div><h2>Jenis Kecelakaan</h2><p>Komposisi jenis dalam data terpilih.</p></div></div><div class="chart-wrap"><canvas id="chart-type"></canvas></div></article>
+            <article class="panel"><div class="panel-header"><div><h2>Jam Kejadian</h2><p>Distribusi per kelompok waktu.</p></div></div><div class="chart-wrap"><canvas id="chart-time"></canvas></div></article>
+            <article class="panel wide"><div class="panel-header"><div><h2>Matriks Bulan × Kecamatan</h2><p>Semakin besar angka, semakin banyak rekaman pada kombinasi tersebut.</p></div></div><div id="matrix-table" class="matrix-wrap"></div></article>
+            <article class="panel"><div class="panel-header"><div><h2>Kendaraan Terlibat</h2><p>Frekuensi penyebutan kendaraan.</p></div></div><div id="vehicle-list" class="bar-list"></div></article>
+            <article class="panel"><div class="panel-header"><div><h2>Indikator Kualitas Data</h2><p>Kelengkapan atribut pada sampel aktif.</p></div></div><div id="quality-metrics" class="quality-grid"></div></article>
+          </div>
+        </section>
+
+        <section id="section-method" class="page-section">
+          <div class="method-layout">
+            <article class="panel source-hero">
+              <span class="eyebrow">TRANSPARANSI DATA</span>
+              <h2>Dashboard ini bukan pengganti basis data resmi kepolisian.</h2>
+              <p>Rekaman “terverifikasi publik” berasal dari publikasi lembaga/media yang mengutip keterangan kepolisian, tetapi tidak menjamin seluruh kecelakaan telah tercakup. Rekaman simulasi hanya untuk menguji seluruh fungsi analitik dan selalu diberi label jelas.</p>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header"><div><h2>Sumber Utama</h2><p>Referensi wilayah, batas peta, konteks keselamatan, dan kejadian.</p></div></div>
+              <div class="source-list">
+                <a href="https://jakbarkota.bps.go.id/id/publication/2026/02/27/63838c833cc89e066a933024/kota-jakarta-barat-dalam-angka-2026.html" target="_blank" rel="noreferrer"><strong>BPS Jakarta Barat</strong><span>Jakarta Barat Dalam Angka 2026 — profil wilayah dan delapan kecamatan.</span></a>
+                <a href="https://gis-dpmptsp.jakarta.go.id/arcgis/rest/services/Hosted/Batas_Administrasi_Kecamatan_Jakarta/FeatureServer/0" target="_blank" rel="noreferrer"><strong>DPMPTSP DKI Jakarta</strong><span>Layanan FeatureServer batas administrasi kecamatan; aplikasi mencoba memuat GeoJSON saat online.</span></a>
+                <a href="https://korlantas.polri.go.id/jalan-berlubang-di-musim-hujan-januari-2026-ditlantas-polda-metro-jaya-catat-27-kecelakaan/" target="_blank" rel="noreferrer"><strong>Korlantas Polri</strong><span>Konteks regional: 27 kecelakaan terkait jalan berlubang pada 1–28 Januari 2026 di Jakarta dan sekitarnya; bukan total Jakarta Barat.</span></a>
+                <a href="https://www.antaranews.com/berita/5529393/polisi-ungkap-kronologi-pemotor-yang-tewas-hantam-trotoar-di-jakbar" target="_blank" rel="noreferrer"><strong>ANTARA / Ditlantas</strong><span>Contoh kejadian terverifikasi di Jalan Daan Mogot pada 16 April 2026.</span></a>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header"><div><h2>Metode Klasifikasi</h2><p>Logika dapat diaudit langsung di kode sumber.</p></div></div>
+              <ol class="method-steps">
+                <li><strong>Filter waktu:</strong> sistem membatasi input dan analisis ke 1 Januari–30 Juni 2026.</li>
+                <li><strong>Skor dampak:</strong> 1 × kejadian + 5 × meninggal + 3 × luka berat + 1 × luka ringan.</li>
+                <li><strong>Kelas relatif:</strong> skor kecamatan dibagi memakai kuartil Q1, median, dan Q3 menjadi rendah, sedang, tinggi, dan sangat tinggi.</li>
+                <li><strong>Koordinat:</strong> titik publik tanpa GPS presisi diberi penanda “perkiraan”; data resmi yang diimpor dapat menggunakan koordinat olah TKP.</li>
+                <li><strong>Tidak ada imputasi korban:</strong> atribut yang tidak tersedia dibiarkan kosong atau nol hanya jika sumber menyebut nihil.</li>
+              </ol>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header"><div><h2>Skema Implementasi Data Resmi</h2><p>Alur yang disarankan untuk penggunaan operasional.</p></div></div>
+              <div class="pipeline">
+                <div><span>1</span><strong>Ekspor Satlantas/IRSMS</strong><small>CSV/GeoJSON dengan izin lembaga</small></div><b>→</b>
+                <div><span>2</span><strong>Validasi kolom</strong><small>tanggal, lokasi, korban, koordinat</small></div><b>→</b>
+                <div><span>3</span><strong>Anonimisasi</strong><small>hapus identitas pribadi</small></div><b>→</b>
+                <div><span>4</span><strong>Impor dashboard</strong><small>label IMPOR_RESMI</small></div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <aside id="detail-drawer" class="detail-drawer" aria-hidden="true">
+      <div class="drawer-header"><div><span class="eyebrow">DETAIL REKAMAN</span><h2 id="drawer-title">–</h2></div><button id="close-drawer" class="icon-btn">×</button></div>
+      <div id="drawer-content" class="drawer-content"></div>
+    </aside>
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+
+    <dialog id="record-dialog">
+      <form id="record-form" method="dialog">
+        <div class="dialog-header"><div><span class="eyebrow">INPUT LOKAL</span><h2>Tambah Rekaman</h2></div><button type="button" id="close-dialog" class="icon-btn">×</button></div>
+        <p class="form-note">Data disimpan di localStorage browser dan diberi status INPUT_PENGGUNA. Periode di luar Januari–Juni 2026 akan ditolak.</p>
+        <div class="form-grid">
+          <label>Tanggal *<input name="date" type="date" min="2026-01-01" max="2026-06-30" required /></label>
+          <label>Waktu<input name="time" type="time" /></label>
+          <label>Kecamatan *<select name="district" required></select></label>
+          <label>Kelurahan<input name="subdistrict" /></label>
+          <label class="span-2">Lokasi/Jalan *<input name="location" required /></label>
+          <label>Latitude *<input name="lat" type="number" step="any" min="-6.3" max="-6.0" required /></label>
+          <label>Longitude *<input name="lng" type="number" step="any" min="106.6" max="106.9" required /></label>
+          <label>Tingkat dampak *<select name="severity" required><option>Kerusakan Material</option><option>Luka Ringan</option><option>Luka Berat</option><option>Fatal</option></select></label>
+          <label>Jenis kecelakaan *<input name="accident_type" required placeholder="Tabrakan samping" /></label>
+          <label class="span-2">Dugaan penyebab<input name="cause" /></label>
+          <label>Meninggal<input name="fatalities" type="number" min="0" value="0" /></label>
+          <label>Luka berat<input name="serious_injuries" type="number" min="0" value="0" /></label>
+          <label>Luka ringan<input name="minor_injuries" type="number" min="0" value="0" /></label>
+          <label>Kerugian materi (Rp)<input name="material_loss_idr" type="number" min="0" /></label>
+          <label class="span-2">Deskripsi<textarea name="description" rows="3"></textarea></label>
+          <label>Sumber<input name="source_name" placeholder="Satlantas / dokumen internal" /></label>
+          <label>URL sumber<input name="source_url" type="url" /></label>
+        </div>
+        <div class="dialog-actions"><button type="button" id="cancel-dialog" class="ghost-btn">Batal</button><button type="submit" class="primary-btn">Simpan Rekaman</button></div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

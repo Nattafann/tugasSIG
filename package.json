@@ -1,0 +1,22 @@
+{
+  "name": "jakbar-road-safety-gis",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "validate": "node scripts/validate-data.mjs"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.9",
+    "leaflet": "^1.9.4",
+    "leaflet.heat": "^0.2.0",
+    "leaflet.markercluster": "^1.5.3",
+    "papaparse": "^5.5.3"
+  },
+  "devDependencies": {
+    "vite": "^6.2.6"
+  }
+}

@@ -1,0 +1,2 @@
+id,record_status,date,time,district,subdistrict,location,lat,lng,coordinate_quality,severity,accident_type,cause,vehicles,weather,road_condition,fatalities,serious_injuries,minor_injuries,material_loss_idr,description,source_name,source_url,verification_note
+OFFICIAL-001,IMPOR_RESMI,2026-01-15,07:30,Cengkareng,Rawa Buaya,Jalan Contoh,-6.153,106.735,Koordinat GPS,Fatal,Tabrakan Samping,Pelanggaran prioritas,"Sepeda Motor|Truk",Cerah,Kering,1,0,0,2500000,Contoh format data,Satlantas/IRSMS,https://contoh.go.id,Sesuaikan dengan dokumen sumber
